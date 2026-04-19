@@ -1,0 +1,12 @@
+"use client";
+import { SessionProvider } from "next-auth/react"
+
+const SessonWrapper = ({children})=> {
+  return (
+    <SessionProvider>
+        {children}
+    </SessionProvider>
+  )
+}
+
+export default SessonWrapper

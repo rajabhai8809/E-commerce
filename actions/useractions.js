@@ -78,8 +78,6 @@ export const getProductById = async (id) => {
 // onboarding data save karna db me 
 export const updateProfile = async ({ phone, address }) => {
   const session = await getServerSession();
-  console.log("PHONE:", phone);
-  console.log("ADDRESS:", address);
 
   if (!session) {
     throw new Error("Not authenticated");

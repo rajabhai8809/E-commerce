@@ -10,7 +10,7 @@ const Success = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.push("/"); // 🔁 redirect after 3 sec
+      router.replace("/"); // 🔁 redirect after 3 sec
     }, 3000);
 
     return () => clearTimeout(timer);

@@ -3,7 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import connectDb from "@/db/Connectdb";
 import User from "@/models/User";
 
-export const authoptions = NextAuth({
+export const authoptions = {
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_ID,
@@ -11,25 +11,26 @@ export const authoptions = NextAuth({
     }),
   ],
 
-  // 🔥 IMPORTANT
-  session: {
+  session: {  
     strategy: "jwt",
   },
 
   callbacks: {
-    // 🟢 1. SignIn (DB sync)
+    // ✅ Sign In
     async signIn({ user, account }) {
       try {
         await connectDb();
 
-        let existingUser = await User.findOne({ email: user.email });
+        let existingUser = await User.findOne({
+          email: user.email,
+        });
 
         if (!existingUser) {
           await User.create({
             name: user.name,
             email: user.email,
             image: user.image,
-            provider: account.provider, // 🔥 add this
+            provider: account.provider,
             isProfileComplete: false,
           });
         }
@@ -41,12 +42,14 @@ export const authoptions = NextAuth({
       }
     },
 
-    // 🟢 2. JWT (store extra data)
+    // ✅ JWT
     async jwt({ token, user }) {
       if (user) {
         await connectDb();
 
-        const dbUser = await User.findOne({ email: user.email });
+        const dbUser = await User.findOne({
+          email: user.email,
+        });
 
         token.id = dbUser._id.toString();
         token.role = dbUser.role;
@@ -56,7 +59,7 @@ export const authoptions = NextAuth({
       return token;
     },
 
-    // 🟢 3. Session (send to frontend)
+    // ✅ Session
     async session({ session, token }) {
       if (token) {
         session.user.id = token.id;
@@ -69,10 +72,13 @@ export const authoptions = NextAuth({
   },
 
   pages: {
-    signIn: "/", // optional custom login page
+    signIn: "/",
   },
 
   secret: process.env.NEXTAUTH_SECRET,
-});
+};
 
-export { authoptions as GET, authoptions as POST };
+// ✅ NextAuth Handler
+const handler = NextAuth(authoptions);
+
+export { handler as GET, handler as POST };

@@ -4,16 +4,18 @@ import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 const LoginPage = () => {
   const [show, setShow] = useState(false);
   const { data: session } = useSession();
+  const router = useRouter();
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-6">
-      
+
       <div className="w-full max-w-md space-y-8">
-        
+
         {/* TITLE */}
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-wide">
@@ -47,7 +49,7 @@ const LoginPage = () => {
 
         {/* FORM */}
         <div className="space-y-6">
-          
+
           {/* EMAIL */}
           <div>
             <label className="text-sm mb-1 block">Email</label>
@@ -84,7 +86,11 @@ const LoginPage = () => {
           </div>
 
           {/* LOGIN BUTTON */}
-          <button onClick={() => signIn("google")} className="w-full bg-black text-white py-4 rounded-full text-sm uppercase tracking-widest hover:bg-zinc-800 transition">
+          <button onClick={() =>
+            signIn("google", {
+              callbackUrl: "/check-user",
+            })
+          } className="w-full bg-black text-white py-4 rounded-full text-sm uppercase tracking-widest hover:bg-zinc-800 transition">
             Sign In
           </button>
         </div>

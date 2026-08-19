@@ -1,11 +1,9 @@
-// app/check-user/page.js
-
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import connectDb from "@/db/Connectdb";
 import User from "@/models/User";
 
-export default async function CheckUser() {
+export default async function CheckUser({ searchParams }) {
   const session = await getServerSession();
 
   if (!session) {
@@ -18,9 +16,12 @@ export default async function CheckUser() {
     email: session.user.email,
   });
 
+  const params = await searchParams;
+
+
   if (!user?.isProfileComplete) {
-    redirect("/onboarding"); // 🔥 form page
+    redirect("/onboarding");
   }
 
-  redirect("/"); // normal flow
+  redirect("/");
 }

@@ -5,6 +5,7 @@ import Products from "@/models/Products";
 import Payment from "@/models/Payment";
 import Users from "@/models/User";
 import Razorpay from "razorpay";
+import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 
 // ek product db me add krna
@@ -78,7 +79,7 @@ export const getProductById = async (id) => {
 export const updateProfile = async ({ phone, address }) => {
   const session = await getServerSession();
   console.log("PHONE:", phone);
-console.log("ADDRESS:", address);
+  console.log("ADDRESS:", address);
 
   if (!session) {
     throw new Error("Not authenticated");
@@ -99,7 +100,7 @@ console.log("ADDRESS:", address);
 };
 
 // order create karna or Payment data save karna
-export const initiate = async (amount, email) => {
+export const initiate = async (productId, amount, email) => {
   await connectDb();
 
   let user = await Users.findOne({ email });
@@ -114,7 +115,7 @@ export const initiate = async (amount, email) => {
   });
 
   let options = {
-    amount: Number.parseInt(amount),
+    amount: Number.parseInt(amount * 100),
     currency: "INR",
   };
 
@@ -123,9 +124,78 @@ export const initiate = async (amount, email) => {
   await Payment.create({
     oid: x.id,
     to_user: user.email,
-    name: "Razorpay",
+    userId: user._id,
+    productId,
     amount: amount * 100,
+    name: "Razorpay",
   });
 
   return x;
+};
+
+export const getOrders = async (email) => {
+  await connectDb();
+
+  const user = await Users.findOne({ email });
+
+  if (!user) {
+    return [];
+  }
+
+  const orders = await Payment.aggregate([
+    {
+      $match: {
+        userId: user._id,
+        done: true,
+      },
+    },
+    {
+      $lookup: {
+        from: "orders",
+        localField: "oid",
+        foreignField: "razorpayOrderId",
+        as: "order",
+      },
+    },
+    {
+      $unwind: "$order",
+    },
+    {
+      $lookup: {
+        from: "products",
+        localField: "productId",
+        foreignField: "_id",
+        as: "product",
+      },
+    },
+    {
+      $unwind: "$product",
+    },
+    {
+      $project: {
+        _id: "$order._id",
+        paymentId: "$order.paymentId",
+        razorpayOrderId: "$order.razorpayOrderId",
+        paymentStatus: "$order.paymentStatus",
+        orderStatus: "$order.orderStatus",
+        quantity: "$order.quantity",
+        amount: "$order.amount",
+        createdAt: "$order.createdAt",
+        product: {
+          _id: "$product._id",
+          name: "$product.name",
+          description: "$product.description",
+          image: "$product.image",
+          price: "$product.price",
+        },
+      },
+    },
+    {
+      $sort: {
+        createdAt: -1,
+      },
+    },
+  ]);
+
+  return JSON.parse(JSON.stringify(orders));
 };
